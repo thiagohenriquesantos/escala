@@ -1,17 +1,20 @@
-//
-//  EscalaApp.swift
-//  Escala
-//
-//  Created by Thiago Henrique de Araújo Colman Santos on 23/12/26.
-//
 
 import SwiftUI
+import SwiftData
 
 @main
 struct EscalaApp: App {
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootTabView()
         }
+        .modelContainer(
+            for: [
+                Person.self,
+                Activity.self,
+                Assignment.self
+            ]
+        )
     }
 }
