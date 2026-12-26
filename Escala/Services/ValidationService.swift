@@ -1,0 +1,53 @@
+
+import Foundation
+
+enum PersonValidationError: LocalizedError, Equatable {
+
+    case nameRequired
+    case invalidEmail
+
+    var errorDescription: String? {
+        switch self {
+        case .nameRequired:
+            return "The person's name is required."
+
+        case .invalidEmail:
+            return "Please enter a valid email address."
+        }
+    }
+}
+
+enum ValidationService {
+
+    static func validatePerson(
+        name: String,
+        email: String
+    ) throws {
+
+        let normalizedName = name.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+
+        let normalizedEmail = email.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+
+        guard !normalizedName.isEmpty else {
+            throw PersonValidationError.nameRequired
+        }
+
+        if !normalizedEmail.isEmpty {
+            let pattern =
+                #"^[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"#
+
+            let isValid = normalizedEmail.range(
+                of: pattern,
+                options: .regularExpression
+            ) != nil
+
+            guard isValid else {
+                throw PersonValidationError.invalidEmail
+            }
+        }
+    }
+}
