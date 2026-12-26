@@ -93,40 +93,42 @@ struct AssignmentsView: View {
                                 allowsFullSwipe: false
                             ) {
 
-                                Button(role: .destructive) {
+                                if assignment.activity.status == .scheduled {
 
-                                    assignmentToDelete = assignment
-                                    showingDeleteConfirmation = true
+                                    Button(role: .destructive) {
 
-                                } label: {
+                                        assignmentToDelete = assignment
+                                        showingDeleteConfirmation = true
 
-                                    Label(
-                                        "Delete",
-                                        systemImage: "trash"
-                                    )
+                                    } label: {
+
+                                        Label(
+                                            "Delete",
+                                            systemImage: "trash"
+                                        )
+                                    }
                                 }
                             }
-
                             .swipeActions(
                                 edge: .leading,
                                 allowsFullSwipe: false
                             ) {
 
-                                Button {
+                                if canEdit(assignment) {
 
-                                    if canEdit(assignment) {
+                                    Button {
+
                                         editAssignment(assignment)
+
+                                    } label: {
+
+                                        Label(
+                                            "Edit",
+                                            systemImage: "pencil"
+                                        )
                                     }
-
-                                } label: {
-
-                                    Label(
-                                        "Edit",
-                                        systemImage: "pencil"
-                                    )
+                                    .tint(.blue)
                                 }
-                                .tint(.blue)
-                                .disabled(!canEdit(assignment))
                             }
                         }
                     }
@@ -182,7 +184,9 @@ struct AssignmentsView: View {
 
             } message: {
 
-                Text("Only the assignment will be deleted. The person and activity will remain.")
+                Text(
+                    "Only the assignment will be deleted. The person and activity will remain."
+                )
             }
 
             .alert(

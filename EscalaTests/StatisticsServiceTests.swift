@@ -1,9 +1,31 @@
 
 import XCTest
+import SwiftData
 @testable import Escala
 
 @MainActor
 final class StatisticsServiceTests: XCTestCase {
+
+    private func makeContainer() throws -> ModelContainer {
+
+        let schema = Schema([
+            Person.self,
+            Activity.self,
+            Assignment.self
+        ])
+
+        let configuration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: true
+        )
+
+        return try ModelContainer(
+            for: schema,
+            configurations: [configuration]
+        )
+    }
+
+    // MARK: - Dashboard
 
     func testDashboardCountsOnlyActivePeople() {
 
@@ -54,15 +76,27 @@ final class StatisticsServiceTests: XCTestCase {
 
         let summary = StatisticsService.dashboardSummary(
             people: [],
-            activities: [past, cancelled, completed, upcoming],
+            activities: [
+                past,
+                cancelled,
+                completed,
+                upcoming
+            ],
             now: now
         )
 
         XCTAssertEqual(summary.upcomingActivitiesCount, 1)
-        XCTAssertEqual(summary.upcomingActivities.first?.title, "Upcoming Meeting")
+
+        XCTAssertEqual(
+            summary.upcomingActivities.first?.title,
+            "Upcoming Meeting"
+        )
     }
 
-    func testDashboardCountsActivitiesWithoutAssignments() {
+    func testDashboardCountsActivitiesWithoutAssignments() throws {
+
+        let container = try makeContainer()
+        let context = ModelContext(container)
 
         let now = Date()
 
@@ -80,15 +114,25 @@ final class StatisticsServiceTests: XCTestCase {
             endsAt: now.addingTimeInterval(176400)
         )
 
-        _ = Assignment(
+        let assignment = Assignment(
             role: "Coordinator",
             person: person,
             activity: withAssignment
         )
 
+        context.insert(person)
+        context.insert(withoutAssignment)
+        context.insert(withAssignment)
+        context.insert(assignment)
+
+        try context.save()
+
         let summary = StatisticsService.dashboardSummary(
             people: [person],
-            activities: [withoutAssignment, withAssignment],
+            activities: [
+                withoutAssignment,
+                withAssignment
+            ],
             now: now
         )
 
@@ -102,6 +146,8 @@ final class StatisticsServiceTests: XCTestCase {
             "Meeting Without Volunteers"
         )
     }
+
+    // MARK: - History
 
     func testHistoryIncludesOnlyCompletedActivities() {
 
@@ -127,48 +173,71 @@ final class StatisticsServiceTests: XCTestCase {
         )
 
         XCTAssertEqual(result.count, 1)
-        XCTAssertEqual(result.first?.title, "Completed Meeting")
+
+        XCTAssertEqual(
+            result.first?.title,
+            "Completed Meeting"
+        )
     }
 
-    func testHistorySummaryCountsParticipations() {
+    func testHistorySummaryCountsParticipations() throws {
+
+        let container = try makeContainer()
+        let context = ModelContext(container)
 
         let personOne = Person(name: "John Doe")
         let personTwo = Person(name: "Mary Smith")
 
+        let start = Date().addingTimeInterval(-86400)
+
         let firstActivity = Activity(
             title: "First Meeting",
-            startsAt: Date(),
-            endsAt: Date().addingTimeInterval(3600),
+            startsAt: start,
+            endsAt: start.addingTimeInterval(3600),
             status: .completed
         )
 
         let secondActivity = Activity(
             title: "Second Meeting",
-            startsAt: Date(),
-            endsAt: Date().addingTimeInterval(3600),
+            startsAt: start.addingTimeInterval(7200),
+            endsAt: start.addingTimeInterval(10800),
             status: .completed
         )
 
-        _ = Assignment(
-            role: "Coordinator",
-            person: personOne,
-            activity: firstActivity
-        )
+        let assignments = [
+            Assignment(
+                role: "Coordinator",
+                person: personOne,
+                activity: firstActivity
+            ),
+            Assignment(
+                role: "Reception",
+                person: personTwo,
+                activity: firstActivity
+            ),
+            Assignment(
+                role: "Support",
+                person: personOne,
+                activity: secondActivity
+            )
+        ]
 
-        _ = Assignment(
-            role: "Reception",
-            person: personTwo,
-            activity: firstActivity
-        )
+        context.insert(personOne)
+        context.insert(personTwo)
+        context.insert(firstActivity)
+        context.insert(secondActivity)
 
-        _ = Assignment(
-            role: "Support",
-            person: personOne,
-            activity: secondActivity
-        )
+        assignments.forEach {
+            context.insert($0)
+        }
+
+        try context.save()
 
         let summary = StatisticsService.historySummary(
-            activities: [firstActivity, secondActivity]
+            activities: [
+                firstActivity,
+                secondActivity
+            ]
         )
 
         XCTAssertEqual(summary.completedActivitiesCount, 2)
@@ -195,12 +264,39 @@ final class StatisticsServiceTests: XCTestCase {
         )
 
         let result = StatisticsService.completedActivities(
-            from: [recentActivity, oldActivity],
+            from: [
+                recentActivity,
+                oldActivity
+            ],
             period: .last30Days,
             now: now
         )
 
         XCTAssertEqual(result.count, 1)
-        XCTAssertEqual(result.first?.title, "Recent Meeting")
+
+        XCTAssertEqual(
+            result.first?.title,
+            "Recent Meeting"
+        )
+    }
+
+    func testAllTimeHistoryExcludesFutureCompletedActivities() {
+
+        let now = Date()
+
+        let futureActivity = Activity(
+            title: "Future Meeting",
+            startsAt: now.addingTimeInterval(86400),
+            endsAt: now.addingTimeInterval(90000),
+            status: .completed
+        )
+
+        let result = StatisticsService.completedActivities(
+            from: [futureActivity],
+            period: .allTime,
+            now: now
+        )
+
+        XCTAssertTrue(result.isEmpty)
     }
 }

@@ -1,43 +1,74 @@
-//
-//  EscalaUITests.swift
-//  EscalaUITests
-//
-//  Created by Thiago Henrique de Araújo Colman Santos on 23/12/26.
-//
 
 import XCTest
 
+@MainActor
 final class EscalaUITests: XCTestCase {
 
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
 
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
+    func testAppLaunchesAndDisplaysMainTabs() throws {
 
-    @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
         let app = XCUIApplication()
+
         app.launch()
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
+        let dashboardTab = app.tabBars.buttons["Dashboard"]
+        let activitiesTab = app.tabBars.buttons["Activities"]
+        let peopleTab = app.tabBars.buttons["People"]
+        let assignmentsTab = app.tabBars.buttons["Assignments"]
+        let historyTab = app.tabBars.buttons["History"]
+
+        XCTAssertTrue(
+            dashboardTab.waitForExistence(timeout: 10),
+            "Dashboard tab should be visible."
+        )
+
+        XCTAssertTrue(activitiesTab.exists)
+        XCTAssertTrue(peopleTab.exists)
+        XCTAssertTrue(assignmentsTab.exists)
+        XCTAssertTrue(historyTab.exists)
     }
 
-    @MainActor
-    func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
-        measure(metrics: [XCTApplicationLaunchMetric()]) {
-            XCUIApplication().launch()
-        }
+    func testMainTabsCanBeOpened() throws {
+
+        let app = XCUIApplication()
+
+        app.launch()
+
+        let peopleTab = app.tabBars.buttons["People"]
+        let activitiesTab = app.tabBars.buttons["Activities"]
+        let assignmentsTab = app.tabBars.buttons["Assignments"]
+        let historyTab = app.tabBars.buttons["History"]
+
+        XCTAssertTrue(
+            peopleTab.waitForExistence(timeout: 10)
+        )
+
+        peopleTab.tap()
+
+        XCTAssertTrue(
+            app.navigationBars["People"].waitForExistence(timeout: 5)
+        )
+
+        activitiesTab.tap()
+
+        XCTAssertTrue(
+            app.navigationBars["Activities"].waitForExistence(timeout: 5)
+        )
+
+        assignmentsTab.tap()
+
+        XCTAssertTrue(
+            app.navigationBars["Assignments"].waitForExistence(timeout: 5)
+        )
+
+        historyTab.tap()
+
+        XCTAssertTrue(
+            app.navigationBars["History"].waitForExistence(timeout: 5)
+        )
     }
 }

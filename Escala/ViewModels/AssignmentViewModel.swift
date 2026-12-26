@@ -15,10 +15,14 @@ enum AssignmentFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: return "All"
-        case .scheduled: return "Scheduled"
-        case .completed: return "Completed"
-        case .cancelled: return "Cancelled"
+        case .all:
+            return "All"
+        case .scheduled:
+            return "Scheduled"
+        case .completed:
+            return "Completed"
+        case .cancelled:
+            return "Cancelled"
         }
     }
 }
@@ -61,6 +65,12 @@ struct AssignmentViewModel {
         context: ModelContext
     ) throws {
 
+        if let existingAssignment {
+            try AssignmentService.validateCanModify(
+                existingAssignment
+            )
+        }
+
         try AssignmentService.validateAssignment(
             person: person,
             activity: activity,
@@ -97,6 +107,8 @@ struct AssignmentViewModel {
         _ assignment: Assignment,
         context: ModelContext
     ) throws {
+
+        try AssignmentService.validateCanDelete(assignment)
 
         context.delete(assignment)
 

@@ -7,6 +7,7 @@ enum AssignmentValidationError: LocalizedError, Equatable {
     case activityNotScheduled
     case roleRequired
     case duplicateAssignment
+    case historicalAssignmentLocked
 
     var errorDescription: String? {
         switch self {
@@ -22,6 +23,9 @@ enum AssignmentValidationError: LocalizedError, Equatable {
 
         case .duplicateAssignment:
             return "This person is already assigned to this activity."
+
+        case .historicalAssignmentLocked:
+            return "Assignments for completed or cancelled activities cannot be changed or deleted."
         }
     }
 }
@@ -61,6 +65,28 @@ enum AssignmentService {
 
         guard !isDuplicate else {
             throw AssignmentValidationError.duplicateAssignment
+        }
+    }
+
+    static func validateCanModify(
+        _ assignment: Assignment
+    ) throws {
+
+        guard assignment.activity.status == .scheduled else {
+            throw AssignmentValidationError.historicalAssignmentLocked
+        }
+
+        guard assignment.person.isActive else {
+            throw AssignmentValidationError.inactivePerson
+        }
+    }
+
+    static func validateCanDelete(
+        _ assignment: Assignment
+    ) throws {
+
+        guard assignment.activity.status == .scheduled else {
+            throw AssignmentValidationError.historicalAssignmentLocked
         }
     }
 }

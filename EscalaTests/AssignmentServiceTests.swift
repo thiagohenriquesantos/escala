@@ -28,6 +28,8 @@ final class AssignmentServiceTests: XCTestCase {
         )
     }
 
+    // MARK: - Assignment Validation
+
     func testValidAssignmentDoesNotThrow() {
 
         let person = makePerson()
@@ -181,10 +183,13 @@ final class AssignmentServiceTests: XCTestCase {
         let person = makePerson()
 
         let firstActivity = makeActivity()
+
+        let secondStart = Date().addingTimeInterval(86400)
+
         let secondActivity = Activity(
             title: "Youth Gathering",
-            startsAt: Date().addingTimeInterval(86400),
-            endsAt: Date().addingTimeInterval(90000)
+            startsAt: secondStart,
+            endsAt: secondStart.addingTimeInterval(3600)
         )
 
         let existingAssignment = Assignment(
@@ -200,6 +205,90 @@ final class AssignmentServiceTests: XCTestCase {
                 role: "Support",
                 existingAssignments: [existingAssignment]
             )
+        )
+    }
+
+    // MARK: - Historical Assignment Protection
+
+    func testHistoricalAssignmentCannotBeEdited() {
+
+        let person = makePerson()
+        let activity = makeActivity(status: .completed)
+
+        let assignment = Assignment(
+            role: "Coordinator",
+            person: person,
+            activity: activity
+        )
+
+        XCTAssertThrowsError(
+            try AssignmentService.validateCanModify(assignment)
+        ) { error in
+
+            XCTAssertEqual(
+                error as? AssignmentValidationError,
+                .historicalAssignmentLocked
+            )
+        }
+    }
+
+    func testHistoricalAssignmentCannotBeDeleted() {
+
+        let person = makePerson()
+        let activity = makeActivity(status: .completed)
+
+        let assignment = Assignment(
+            role: "Coordinator",
+            person: person,
+            activity: activity
+        )
+
+        XCTAssertThrowsError(
+            try AssignmentService.validateCanDelete(assignment)
+        ) { error in
+
+            XCTAssertEqual(
+                error as? AssignmentValidationError,
+                .historicalAssignmentLocked
+            )
+        }
+    }
+
+    func testCancelledAssignmentCannotBeDeleted() {
+
+        let person = makePerson()
+        let activity = makeActivity(status: .cancelled)
+
+        let assignment = Assignment(
+            role: "Coordinator",
+            person: person,
+            activity: activity
+        )
+
+        XCTAssertThrowsError(
+            try AssignmentService.validateCanDelete(assignment)
+        ) { error in
+
+            XCTAssertEqual(
+                error as? AssignmentValidationError,
+                .historicalAssignmentLocked
+            )
+        }
+    }
+
+    func testScheduledAssignmentCanBeDeleted() {
+
+        let person = makePerson()
+        let activity = makeActivity()
+
+        let assignment = Assignment(
+            role: "Reception",
+            person: person,
+            activity: activity
+        )
+
+        XCTAssertNoThrow(
+            try AssignmentService.validateCanDelete(assignment)
         )
     }
 }

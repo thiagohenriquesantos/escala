@@ -35,6 +35,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "5336990730DC473F008A9C14"
                BuildableName = "EscalaTests.xctest"
+               BlueprintName = "EscalaTests"
                ReferencedContainer = "container:Escala.xcodeproj">
             </BuildableReference>
          </TestableReference>

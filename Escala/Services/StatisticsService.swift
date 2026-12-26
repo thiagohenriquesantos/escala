@@ -2,6 +2,7 @@
 import Foundation
 
 struct DashboardSummary {
+
     let activePeopleCount: Int
     let upcomingActivitiesCount: Int
     let activitiesThisWeekCount: Int
@@ -12,6 +13,7 @@ struct DashboardSummary {
 }
 
 struct HistorySummary {
+
     let completedActivitiesCount: Int
     let totalParticipations: Int
     let uniqueParticipantsCount: Int
@@ -34,42 +36,52 @@ enum StatisticsService {
         }.count
 
         let upcomingActivities = activities
-            .filter {
-                $0.status == .scheduled &&
-                $0.startsAt >= now
+            .filter { activity in
+
+                activity.status == .scheduled &&
+                activity.startsAt >= now
             }
             .sorted {
                 $0.startsAt < $1.startsAt
             }
 
-        let activitiesThisWeek = activities.filter { activity in
+        let weekInterval = calendar.dateInterval(
+            of: .weekOfYear,
+            for: now
+        )
+
+        let activitiesThisWeekCount = activities.filter { activity in
 
             guard activity.status != .cancelled else {
                 return false
             }
 
-            guard let weekInterval = calendar.dateInterval(
-                of: .weekOfYear,
-                for: now
-            ) else {
+            guard let weekInterval else {
                 return false
             }
 
             return weekInterval.contains(activity.startsAt)
-        }
+        }.count
 
         let activitiesWithoutAssignments = upcomingActivities.filter {
             $0.assignments.isEmpty
         }
 
         return DashboardSummary(
+
             activePeopleCount: activePeopleCount,
+
             upcomingActivitiesCount: upcomingActivities.count,
-            activitiesThisWeekCount: activitiesThisWeek.count,
+
+            activitiesThisWeekCount: activitiesThisWeekCount,
+
             activitiesWithoutAssignmentsCount:
                 activitiesWithoutAssignments.count,
+
             upcomingActivities: upcomingActivities,
-            activitiesWithoutAssignments: activitiesWithoutAssignments
+
+            activitiesWithoutAssignments:
+                activitiesWithoutAssignments
         )
     }
 
@@ -87,9 +99,11 @@ enum StatisticsService {
         switch period {
 
         case .allTime:
+
             startDate = nil
 
         case .last30Days:
+
             startDate = calendar.date(
                 byAdding: .day,
                 value: -30,
@@ -97,6 +111,7 @@ enum StatisticsService {
             )
 
         case .last90Days:
+
             startDate = calendar.date(
                 byAdding: .day,
                 value: -90,
@@ -104,6 +119,7 @@ enum StatisticsService {
             )
 
         case .thisYear:
+
             startDate = calendar.dateInterval(
                 of: .year,
                 for: now
@@ -117,17 +133,23 @@ enum StatisticsService {
                     return false
                 }
 
+                // Future activities must never appear in history.
+                guard activity.startsAt <= now else {
+                    return false
+                }
+
                 guard let startDate else {
                     return true
                 }
 
-                return activity.startsAt >= startDate &&
-                    activity.startsAt <= now
+                return activity.startsAt >= startDate
             }
             .sorted {
                 $0.startsAt > $1.startsAt
             }
     }
+
+    // MARK: - History Statistics
 
     static func historySummary(
         activities: [Activity]
@@ -139,6 +161,7 @@ enum StatisticsService {
 
         let uniqueParticipants = Set(
             activities.flatMap { activity in
+
                 activity.assignments.map {
                     $0.person.id
                 }
@@ -146,8 +169,11 @@ enum StatisticsService {
         )
 
         return HistorySummary(
+
             completedActivitiesCount: activities.count,
+
             totalParticipations: totalParticipations,
+
             uniqueParticipantsCount: uniqueParticipants.count
         )
     }
