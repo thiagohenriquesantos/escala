@@ -2,7 +2,7 @@
 import Foundation
 import SwiftData
 
-enum ActivityStatus: String, CaseIterable {
+enum ActivityStatus: String, CaseIterable, Hashable {
     case scheduled
     case completed
     case cancelled
