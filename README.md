@@ -1,6 +1,6 @@
 # Escala
 
-#### Video Demo: [Add the YouTube URL after recording the demo]
+#### Video Demo: https://youtu.be/dHZx_s31N6A
 
 **Author:** Thiago Henrique de Araújo Colman Santos  
 **GitHub:** [thiagohenriquesantos](https://github.com/thiagohenriquesantos)  
